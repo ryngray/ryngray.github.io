@@ -9,12 +9,12 @@ The jelly roles are a group of dancers dedicated to promoting switch and gender 
 
 You can contact the Jelly Roles at thejellyroles@gmail.com
 
-## Current Projects
+## Past Projects
 
-The Jelly Roles are running the Switch-a-room at Camp Hollywood.  We will have a showcase (the Switch-a-roo) 7pm - 8pm where people will be able to show off their switch dancing and then open role dancing from 8pm - 1am.
+The Jelly Roles run the Switch-a-room at Camp Hollywood currently going from 2023-present, featuring a showcase (the Switch-a-roo) where people can show off their switch dancing, followed by open role dancing late into the night.
 
-Ryn currently is president of the [Arizona Swing Cats](arizonaswingcats.com).  Arizona Swing Cats have lessons every Wednesday as well as social dances the 2nd Saturday and 3rd Sunday of every month.  Find them on Facebook and Instagram at AZSwingCats.
+Ryn a past president of the [Arizona Swing Cats](https://arizonaswingcats.com). Find them on Facebook and Instagram at AZSwingCats.
 
-## Dance Geneology Project
+## Dance Genealogy Project
 
-I managed a small dance geneology project at the Tuscon Lindy Exchange 2021.  I will update below with the results and eventually may add some ways for folks to continue adding to the project.
+I managed a small dance genealogy project at the Tucson Lindy Exchange 2021.

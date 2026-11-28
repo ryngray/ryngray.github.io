@@ -1,6 +1,6 @@
 # Zea
 
-Zea is an adorable corn snake.  We are not certain of his genetics, he looks to be charcoal or lavendar, we'll know more as he ages.  He is super friendly and loves to explore and hang out with you.  
+Zea is an adorable corn snake.  We are not certain of his genetics, he looks to be charcoal or lavender, we'll know more as he ages.  He is super friendly and loves to explore and hang out with you.  
 
 ![1](zea/1.jpeg)
 ![2](zea/2.jpeg)

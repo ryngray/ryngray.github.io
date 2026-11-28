@@ -8,11 +8,11 @@ The jelly roles are a group of dancers dedicated to promoting switch and gender 
 
 You can contact the Jelly Roles at thejellyroles@gmail.com
 
-## Current Projects
+## Past Projects
 
-The Jelly Roles are running the Switch-a-room at Camp Hollywood.  We will have a showcase (the Switch-a-roo) 7pm - 8pm where people will be able to show off their switch dancing and then open role dancing from 8pm - 1am.
+The Jelly Roles ran the Switch-a-room at Camp Hollywood in 2023 and 2024, featuring a showcase (the Switch-a-roo) where people could show off their switch dancing, followed by open role dancing late into the night.
 
 
-## Dance Geneology Project
+## Dance Genealogy Project
 
-I managed a small dance geneology project at the Tuscon Lindy Exchange 2021.  I will update below with the results and eventually may add some ways for folks to continue adding to the project.
+I managed a small dance genealogy project at the Tucson Lindy Exchange 2021.

@@ -14,9 +14,9 @@
 # You can create any custom variable you would like, and they will be accessible
 # in the templates via {{ site.myvariable }}.
 title: Ryn Gray
-email: full-name-lowercase@arizona.edu
+email: ryngray1@gmail.com
 description: > 
-        Ryn Gray does work in large graph visualization, machine learning, network data science, and data visualization. They love dancing, reptiles, and fiber arts.
+        Postdoctoral researcher at Sandia National Laboratories working on graph visualization, ontologies, and computational knitting.
 
 baseurl: "" # the subpath of your site, e.g. /blog
 url: "https://ryngray.github.io" # the base hostname & protocol for your site, e.g. http://example.com

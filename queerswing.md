@@ -9,7 +9,7 @@ This event was created to build a welcoming environment where folks across ident
 
 # Date
 
-Saturday, January 17th
+Saturday, January 17th, 2026
 
 # Lessons
 
@@ -38,7 +38,7 @@ The Hut!  A wonderful dance space in Santa Fe
 # What to expect
 We work to create a warm and welcoming environment to dance, connect, and be yourself! Expect to ask people to dance and to be asked to dance. Feel free to say no at any time and for any reason.
 
-Check out [Santa Fe Swing Code of Conduct](https://santafebalboa.org/code-of-conduct/) for more details on our scene's code of conduct and dance ettiquette.
+Check out [Santa Fe Swing Code of Conduct](https://santafebalboa.org/code-of-conduct/) for more details on our scene's code of conduct and dance etiquette.
 
 Please note that gender and gender expression do not correspond to dance roles!  Please communicate by asking whether someone would like to lead, follow, or switch for a given dance.  This can change between dances and between styles, so always ask!
 

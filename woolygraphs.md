@@ -16,7 +16,7 @@ Read our paper here: [Wooly Graphs : A Mathematical Framework For Knitting](http
 
 ### Knot Workbench
 
-Knitted fabric is built from interlocking loops of yarn, so knot theory gives another lens on it. The [Knot Workbench](knitting/knot-workbench.html) is an interactive tool for exploring that side. Draw a closed curve and it finds the crossings and Gauss code. You can then simplify the diagram with Reidemeister moves and compute HOMFLY-PT, Conway, and Jones polynomials through a skein tree.
+Knitted fabric is built from interlocking loops of yarn, so knot theory gives another lens on it. The [Knot Workbench](knitting/knot-workbench.html) is an interactive tool for exploring that side. Draw a closed curve and it finds the crossings and Gauss code. You can then simplify the diagram with Reidemeister moves and compute HOMFLY-PT, Conway, Alexander, and Jones polynomials through a skein tree.
 
 [Open the Knot Workbench →](knitting/knot-workbench.html)
 

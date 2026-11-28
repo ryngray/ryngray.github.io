@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Knot Workbench · Ryn Gray</title>
-<meta name="description" content="Interactive knot workbench: draw a closed curve, simplify it with Reidemeister moves, and compute HOMFLY-PT, Conway, and Jones polynomials with a skein tree.">
+<meta name="description" content="Interactive knot workbench: draw a closed curve, simplify it with Reidemeister moves, and compute HOMFLY-PT, Conway, Alexander, and Jones polynomials with a skein tree.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 :root{
@@ -113,7 +113,7 @@ aside{flex:0 1 300px;display:flex;flex-direction:column;gap:12px}
 <div class="intro">
   <a class="back" href="/woolygraphs.html">&larr; Wooly Graphs: computational knitting research</a>
   <h1>Knot Workbench</h1>
-  <p>Draw a closed curve, or load an example, to see its crossings and Gauss code. Simplify it with Reidemeister moves, then compute its HOMFLY-PT, Conway, or Jones polynomial through a skein tree. Part of my work on <a href="/woolygraphs.html">modeling knitting with graphs and knots</a>.</p>
+  <p>Draw a closed curve, or load an example, to see its crossings and Gauss code. Simplify it with Reidemeister moves, then compute its HOMFLY-PT, Conway, Alexander, or Jones polynomial through a skein tree. Part of my work on <a href="/woolygraphs.html">modeling knitting with graphs and knots</a>.</p>
 </div>
 <header class="bar">
   <button id="draw" class="btn primary" aria-pressed="false">Draw string</button>
@@ -123,7 +123,7 @@ aside{flex:0 1 300px;display:flex;flex-direction:column;gap:12px}
   <button id="auto" class="btn" disabled>Auto-simplify</button><button id="smooth" class="btn" disabled>Smooth</button>
   <span class="spacer"></span>
   <select id="mode" aria-label="Mode"><option value="inspect">Inspect</option><option value="simplify">Simplify</option><option value="homfly">Skein tree</option></select>
-  <select id="inv" aria-label="Invariant"><option value="homfly">HOMFLY-PT</option><option value="conway">Conway</option><option value="jones">Jones</option></select>
+  <select id="inv" aria-label="Invariant"><option value="homfly">HOMFLY-PT</option><option value="conway">Conway</option><option value="alexander">Alexander</option><option value="jones">Jones</option></select>
 </header>
 <section class="info">
   <div><span>Crossings</span><b id="st-cr">0</b></div>
@@ -520,8 +520,10 @@ function ppow(p, n, nv) {
   for (let i = 0; i < n; i++) r = pmul(r, p);
   return r;
 }
-function pstr(p, vars) {
+// half: exponents are stored doubled (in s = t^1/2) and shown as powers of t, e.g. s^3 -> t^(3/2).
+function pstr(p, vars, half = false) {
   if (!p) return 'unresolved';
+  const ex = n => (!half ? String(n) : n % 2 ? `(${n}/2)` : String(n / 2));
   if (!p.size) return '0';
   const terms = [...p].sort((x, y) => {
     const ex = pdec(x[0]), ey = pdec(y[0]);
@@ -530,7 +532,7 @@ function pstr(p, vars) {
   });
   return terms.map(([k, v], i) => {
     const e = pdec(k);
-    const mon = e.map((n, j) => (n === 0 ? '' : (n === 1 ? vars[j] : `${vars[j]}^${n}`))).filter(Boolean).join('·');
+    const mon = e.map((n, j) => (n === 0 ? '' : (ex(n) === '1' ? vars[j] : `${vars[j]}^${ex(n)}`))).filter(Boolean).join('·');
     const c = Math.abs(v), sign = v < 0 ? '−' : '+';
     const body = !mon ? String(c) : (c === 1 ? '' : c + '·') + mon;
     if (i === 0) return (v < 0 ? '−' : '') + body;
@@ -549,20 +551,43 @@ const INV = {
     text: s => (s > 0 ? 'P(D) = a⁻²·P(D′) + a⁻¹z·P(D₀)' : 'P(D) = a²·P(D′) − a·z·P(D₀)')
   },
   conway: {
-    label: 'Conway (Alexander)', vars: ['z'],
+    label: 'Conway', vars: ['z'],
     coefs: s => (s > 0 ? { sw: pm([0]), sm: pm([1]) } : { sw: pm([0]), sm: pm([1], -1) }),
     unknot: () => pm([0]),
     unlink: c => (c >= 2 ? new Map() : pm([0])),
     text: s => (s > 0 ? '∇(D) = ∇(D′) + z·∇(D₀)' : '∇(D) = ∇(D′) − z·∇(D₀)')
   },
+  // Computed internally in s = t^1/2 and shown in t.
   jones: {
     label: 'Jones', vars: ['s'],
     coefs: s => (s > 0 ? { sw: pm([4]), sm: padd(pm([3]), pm([1], -1)) } : { sw: pm([-4]), sm: padd(pm([-3]), pm([-1], -1)) }),
     unknot: () => pm([0]),
     unlink: c => ppow(pneg(padd(pm([1]), pm([-1]))), c - 1, 1),
-    text: s => (s > 0 ? 'V(D) = s⁴·V(D′) + (s³ − s)·V(D₀)' : 'V(D) = s⁻⁴·V(D′) + (s⁻³ − s⁻¹)·V(D₀)')
+    show: p => pstr(p, ['t'], true),
+    text: s => (s > 0 ? 'V(D) = t²·V(D′) + (t^(3/2) − t^(1/2))·V(D₀)' : 'V(D) = t⁻²·V(D′) + (t^(−3/2) − t^(−1/2))·V(D₀)')
+  },
+  // Not its own skein computation: the Conway polynomial with z = t^1/2 − t^−1/2.
+  // This is the Conway-normalized Alexander polynomial, so Δ(t) = Δ(1/t) exactly (no ±t^k ambiguity).
+  alexander: {
+    label: 'Alexander', base: 'conway',
+    show: p => pstr(alexanderFromConway(p), ['t'], true),
+    text: s => INV.conway.text(s) + ', then Δ(t) = ∇(t^(1/2) − t^(−1/2))'
   }
 };
+
+// The skein invariant an invariant is computed from (Alexander comes from Conway).
+const baseInv = inv => INV[inv].base || inv;
+// How an invariant's polynomial is shown to the user.
+const showPoly = (inv, p) => (INV[inv].show ? INV[inv].show(p) : pstr(p, INV[inv].vars));
+
+// ∇(z) -> Δ in s = t^1/2, by substituting z = s − s^−1. Odd powers of z (links with an even
+// number of components) give half-integer powers of t, which pstr(..., true) displays.
+function alexanderFromConway(p) {
+  const z = padd(pm([1]), pm([-1], -1));
+  let out = new Map();
+  for (const [k, v] of p) out = padd(out, pmul(pm([0], v), ppow(z, pdec(k)[0], 1)));
+  return out;
+}
 
 
 /* ---------- direct HOMFLY by descending diagrams (no R-moves) ---------- */
@@ -1028,16 +1053,17 @@ function computePoly() {
   const root = S.tree;
   if (!root) return;
   if (colorOf(root) === 'red') { log('Some branches are still open. Expand or check them first.'); update(); return; }
-  const I = INV[S.inv];
-  const p = polyOf(root, S.inv);
+  const I = INV[S.inv], base = baseInv(S.inv), bv = INV[base].vars;
+  const p = polyOf(root, base);
   if (!p) { S.poly = { text: `${I.label}: could not compute`, check: null }; update(); return; }
   let check;
   if (root.D.crossings.length <= 12) {
-    const d = directPoly(root.D, S.inv, new Map());
-    check = d && pstr(d, I.vars) === pstr(p, I.vars) ? 'matches a direct computation' : 'does NOT match a direct computation';
+    const d = directPoly(root.D, base, new Map());
+    check = d && pstr(d, bv) === pstr(p, bv) ? 'matches a direct computation' : 'does NOT match a direct computation';
   } else check = 'direct check skipped (more than 12 crossings)';
-  S.poly = { text: `${I.label}: ${pstr(p, I.vars)}`, check };
-  log(`${I.label} from the tree: ${pstr(p, I.vars)} (${check}).`);
+  const shown = showPoly(S.inv, p);
+  S.poly = { text: `${I.label}: ${shown}`, check };
+  log(`${I.label} from the tree: ${shown} (${check}).`);
   update();
 }
 
@@ -1505,7 +1531,7 @@ $('expandall').onclick = () => { if (S.tree) { expandAll(S.tree); update(); } };
 $('autotree').onclick = autoExpandTree;
 $('example').onchange = e => { if (e.target.value) loadExample(e.target.value); e.target.value = ''; };
 $('mode').onchange = e => { S.mode = e.target.value; S.sel = -1; update(); };
-$('inv').onchange = e => { S.inv = e.target.value; update(); };
+$('inv').onchange = e => { S.inv = e.target.value; S.poly = null; update(); };
 
 function resize() {
   const r = cv.getBoundingClientRect();

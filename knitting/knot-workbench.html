@@ -1,0 +1,1524 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Knot Workbench · Ryn Gray</title>
+<meta name="description" content="Interactive knot workbench: draw a closed curve, simplify it with Reidemeister moves, and compute HOMFLY-PT, Conway, and Jones polynomials with a skein tree.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f3f0e8; --panel:#fbfaf6; --ink:#1c1b18; --muted:#6b665b; --line:#d8d2c3;
+  --accent:#2a4aa6; --warn:#a4522b; --bgcanvas:#fbfaf6;
+  --display:"Newsreader",Georgia,serif; --sans:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#141418; --panel:#1c1c22; --ink:#ebe8df; --muted:#9b968a; --line:#33323b; --accent:#8fa6e8; --warn:#e5885e; --bgcanvas:#1c1c22; color-scheme: dark; }
+}
+:root[data-theme="dark"]{ --bg:#141418; --panel:#1c1c22; --ink:#ebe8df; --muted:#9b968a; --line:#33323b; --accent:#8fa6e8; --warn:#e5885e; --bgcanvas:#1c1c22; color-scheme: dark; }
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 28px;}
+header h1{font:600 28px/1.1 var(--display);margin:0 0 4px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:60ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 12px}
+.btn{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+.btn.small{padding:4px 9px;font-size:12.5px}
+.btn:hover{border-color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn[aria-pressed="true"],.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.btn:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;max-width:100%}
+.sel{display:flex;gap:8px;align-items:center;color:var(--muted)}
+.spacer{flex:1}
+.top{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:12px;margin-bottom:14px}
+@media (max-width:600px){.top{grid-template-columns:minmax(0,1fr)}}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+@media (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;height:min(62vh,600px);min-height:340px;border:1px solid var(--line);border-radius:10px;background:var(--bgcanvas);overflow:hidden;min-width:0}
+canvas.main{display:block;width:100%;height:100%;touch-action:none}
+.hint{position:absolute;left:12px;bottom:10px;margin:0;color:var(--muted);font-size:12.5px;pointer-events:none}
+aside{min-width:0}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px;min-width:0}
+section.card h2{font:600 15px var(--display);margin:0 0 8px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+dt{color:var(--muted)}
+dd{margin:0;font-variant-numeric:tabular-nums}
+.code{font:13px/1.6 var(--mono);word-break:break-word;margin:0;min-height:1.6em}
+.note{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+#moves{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+#moves .btn{text-align:left}
+.moveRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#skein{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.step{border-top:1px solid var(--line);padding-top:10px}
+.step:first-child{border-top:0;padding-top:0}
+.stepHead{font-size:12.5px;color:var(--muted);margin:0 0 8px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}
+.thumbFig{margin:0;display:flex;flex-direction:column;gap:3px;align-items:center}
+.thumb{padding:2px;background:none;border:1px solid var(--line);border-radius:6px;cursor:pointer;line-height:0}
+.thumb:hover{border-color:var(--accent)}
+.thumbFig figcaption{font-size:11px;color:var(--muted);text-align:center;max-width:130px}
+.toggle{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:16px}
+summary{cursor:pointer;font:600 15px var(--display);list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸ ";color:var(--muted)}
+details[open] summary::before{content:"▾ "}
+ol.log{margin:8px 0 0;padding-left:1.2em;font-size:13px;max-height:220px;overflow:auto}
+ol.log li{margin-bottom:3px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+.spacer{flex:1}
+.info{display:flex;flex-wrap:wrap;gap:18px;align-items:baseline;padding:8px 14px;border-top:1px solid var(--line,#ddd);border-bottom:1px solid var(--line,#ddd)}
+.info span{font-size:12px;color:var(--muted);margin-right:6px}
+.info .gauss{flex:1;min-width:200px}
+.info code{font-family:"IBM Plex Mono",monospace;font-size:12px;word-break:break-word}
+main{display:flex;flex-wrap:wrap;gap:12px;padding:12px 14px}
+.stage{flex:1 1 420px;min-height:420px;position:relative}
+canvas.main{width:100%;height:100%;min-height:420px;display:block;border-radius:10px}
+.hint{font-size:13px;color:var(--muted);margin-top:6px}
+aside{flex:0 1 300px;display:flex;flex-direction:column;gap:12px}
+.card{border:1px solid var(--line,#ddd);border-radius:10px;padding:12px}
+.card h2{font-size:14px;margin:0 0 8px}
+.moves{display:flex;flex-direction:column;gap:6px}
+.poly{font-family:"IBM Plex Mono",monospace;font-size:13px;margin-bottom:8px;word-break:break-word}
+.treeRoot,.treeRoot ul{list-style:none;margin:0;padding:0}
+.treeRoot ul.kids{margin-left:8px;padding-left:14px;border-left:1px solid var(--guide,#c4c4c4)}
+.treeRoot .row{position:relative;display:flex;align-items:center;gap:2px}
+.treeRoot ul.kids > li > .row::before{content:"";position:absolute;left:-14px;top:50%;width:10px;border-top:1px solid var(--guide,#c4c4c4)}
+.tog{width:18px;flex:none;background:none;border:0;padding:0;color:inherit;font:inherit;font-size:12px;cursor:pointer;opacity:.7}
+.tog:disabled{visibility:hidden}
+.hidden-count{font-size:11px;color:var(--muted);margin-left:6px}
+#treeSec .btn{margin:4px 4px 4px 0}
+.node{display:flex;gap:6px;align-items:center;background:none;border:0;padding:3px 4px;cursor:pointer;color:inherit;font:inherit;font-size:13px;text-align:left;border-radius:6px}
+.node.focus{background:var(--line,#eee)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.dot.red{background:#d64545}.dot.amber{background:#e0a100}.dot.green{background:#2e9d5b}
+.logdrawer{margin:0 14px 14px}
+.logdrawer summary{cursor:pointer;font-size:14px;padding:6px 0}
+#log{font-size:13px;color:var(--muted);max-height:180px;overflow:auto}
+.note{font-size:13px;color:var(--muted)}
+.intro{margin:0 0 4px}
+.intro .back{font-size:13px;color:var(--accent);text-decoration:none}
+.intro .back:hover{text-decoration:underline}
+.intro h1{font:600 28px/1.1 var(--display);margin:6px 0 4px}
+.intro p{margin:0;color:var(--muted);max-width:70ch}
+.intro a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="intro">
+  <a class="back" href="/woolygraphs.html">&larr; Wooly Graphs: computational knitting research</a>
+  <h1>Knot Workbench</h1>
+  <p>Draw a closed curve, or load an example, to see its crossings and Gauss code. Simplify it with Reidemeister moves, then compute its HOMFLY-PT, Conway, or Jones polynomial through a skein tree. Part of my work on <a href="/woolygraphs.html">modeling knitting with graphs and knots</a>.</p>
+</div>
+<header class="bar">
+  <button id="draw" class="btn primary" aria-pressed="false">Draw string</button>
+  <button id="undo" class="btn">Undo</button>
+  <button id="clear" class="btn">Clear</button>
+  <select id="example" aria-label="Examples"><option value="">Examples…</option><option value="trefoil">Trefoil</option><option value="limacon">Limaçon</option><option value="lissajous">Lissajous 3:2</option></select>
+  <button id="auto" class="btn" disabled>Auto-simplify</button><button id="smooth" class="btn" disabled>Smooth</button>
+  <span class="spacer"></span>
+  <select id="mode" aria-label="Mode"><option value="inspect">Inspect</option><option value="simplify">Simplify</option><option value="homfly">Skein tree</option></select>
+  <select id="inv" aria-label="Invariant"><option value="homfly">HOMFLY-PT</option><option value="conway">Conway</option><option value="jones">Jones</option></select>
+</header>
+<section class="info">
+  <div><span>Crossings</span><b id="st-cr">0</b></div>
+  <div><span>Components</span><b id="st-comp">0</b></div>
+  <div><span>Writhe</span><b id="st-wr">—</b></div>
+  <div class="gauss"><span>Gauss code</span><code id="gauss">—</code></div>
+</section>
+<main>
+  <div class="stage"><canvas id="c" class="main"></canvas><div id="hint" class="hint"></div></div>
+  <aside>
+    <section class="card"><h2>Moves</h2><div id="moves" class="moves"></div></section>
+    <section class="card" id="treeSec"><h2>Skein tree</h2><div id="polyOut" class="poly"></div><button id="compute" class="btn" disabled>Compute HOMFLY-PT</button><button id="reset" class="btn">Reset tree</button><button id="hidefin" class="btn">Hide finished</button><button id="expandall" class="btn">Expand all</button><button id="autotree" class="btn">Auto-expand tree</button><button id="check" class="btn" disabled>Check unknot</button><div id="tree"></div><div id="relation" class="note"></div></section>
+  </aside>
+</main>
+<details class="logdrawer"><summary>Log</summary><ol id="log"></ol></details>
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d'), TAU = Math.PI * 2, R_PX = 7;
+let W = 1, H = 1, DPR = 1, raf = 0;
+
+// The diagram is combinatorial: each crossing has four ends (roles in slots 0..3, CCW),
+// arcs join ends, loops are crossing-free closed strands. Positions are for drawing only.
+const S = { D: null, comps: [], drawing: false, down: false, mouse: null, undo: [], sel: -1,
+  mode: 'inspect', inv: 'homfly', tree: null, focus: null, relation: '', log: [], poly: null, raw: null, smoothClicks: 0 };
+let CANDS = [];
+let NODE_ID = 0;
+
+function unit(x, y) { const L = Math.hypot(x, y) || 1; return { x: x / L, y: y / L }; }
+function px(p) { return { x: p.x * W, y: p.y * H }; }
+function dpx(a, b) { return Math.hypot((a.x - b.x) * W, (a.y - b.y) * H); }
+function cloneD(D) { return JSON.parse(JSON.stringify(D)); }
+
+function inter(p, q, r, s) {
+  const d1x = q.x - p.x, d1y = q.y - p.y, d2x = s.x - r.x, d2y = s.y - r.y;
+  const den = d1x * d2y - d1y * d2x;
+  if (Math.abs(den) < 1e-9) return null;
+  const rpx = r.x - p.x, rpy = r.y - p.y;
+  const t = (rpx * d2y - rpy * d2x) / den;
+  const u = (rpx * d1y - rpy * d1x) / den;
+  if (t <= 0 || t >= 1 || u <= 0 || u >= 1) return null;
+  return { t, u, x: p.x + t * d1x, y: p.y + t * d1y };
+}
+
+// Corner-cutting (Chaikin) smoothing of a stroke, in normalized coordinates.
+// Open strings keep their endpoints; closed loops wrap around.
+function smoothStroke(pts, closed, iters = 3) {
+  let P = pts;
+  for (let it = 0; it < iters; it++) {
+    const n = P.length;
+    if (n < 3) break;
+    const Q = [];
+    if (!closed) Q.push(P[0]);
+    const segs = closed ? n : n - 1;
+    for (let i = 0; i < segs; i++) {
+      const p = P[i], q = P[(i + 1) % n];
+      Q.push({ x: 0.75 * p.x + 0.25 * q.x, y: 0.75 * p.y + 0.25 * q.y });
+      Q.push({ x: 0.25 * p.x + 0.75 * q.x, y: 0.25 * p.y + 0.75 * q.y });
+    }
+    if (!closed) Q.push(P[n - 1]);
+    P = Q;
+  }
+  return P;
+}
+
+// Adds points along each segment so that no piece is longer than about stepPx.
+function densify(pts, closed, stepPx) {
+  const out = [], n = pts.length, segs = closed ? n : n - 1;
+  for (let i = 0; i < segs; i++) {
+    const a = pts[i], b = pts[(i + 1) % n];
+    const k = Math.max(1, Math.ceil(dpx(a, b) / stepPx));
+    for (let j = 0; j < k; j++) {
+      const t = j / k;
+      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    }
+  }
+  if (!closed) out.push(pts[n - 1]);
+  return out;
+}
+
+// Geometry, used only to build the diagram from a drawing.
+function geomOf(comps) {
+  const P = comps.map(cp => cp.pts.map(px));
+  const segs = [];
+  comps.forEach((cp, ci) => {
+    const n = P[ci].length;
+    if (n < 2) return;
+    const nseg = cp.closed ? n : n - 1;
+    for (let k = 0; k < nseg; k++) segs.push({ ci, k, nseg, closed: cp.closed, A: P[ci][k], B: P[ci][(k + 1) % n] });
+  });
+  const cr = [];
+  for (let i = 0; i < segs.length; i++) {
+    for (let j = i + 1; j < segs.length; j++) {
+      const x = segs[i], y = segs[j];
+      if (x.ci === y.ci) {
+        const d = Math.abs(x.k - y.k);
+        if (d <= 1 || (x.closed && d === x.nseg - 1)) continue;
+      }
+      const r = inter(x.A, x.B, y.A, y.B);
+      if (r) cr.push({ a: i, b: j, ta: r.t, tb: r.u, x: r.x, y: r.y });
+    }
+  }
+  return { P, segs, cr };
+}
+
+// Build the combinatorial diagram from a drawing. Crossings start with strand 1 over.
+function buildD(comps) {
+  const g = geomOf(comps);
+  const info = g.cr.map(c => {
+    const A = g.segs[c.a], B = g.segs[c.b];
+    const dA = unit(A.B.x - A.A.x, A.B.y - A.A.y), dB = unit(B.B.x - B.A.x, B.B.y - B.A.y);
+    const rays = { in1: { x: -dA.x, y: -dA.y }, out1: dA, in2: { x: -dB.x, y: -dB.y }, out2: dB };
+    const roles = Object.keys(rays).sort((p, q) => Math.atan2(rays[p].y, rays[p].x) - Math.atan2(rays[q].y, rays[q].x));
+    const cross = -(dA.x * dB.y - dA.y * dB.x);
+    return { rays, rec: { x: c.x / W, y: c.y / H, over: 1, sign: cross > 0 ? 1 : -1, roles } };
+  });
+  const crossings = info.map(i => i.rec);
+  const endpoint = (xi, role) => {
+    const c = g.cr[xi], r = info[xi].rays[role];
+    return { x: (c.x + r.x * R_PX) / W, y: (c.y + r.y * R_PX) / H };
+  };
+  const slotOf = (xi, role) => crossings[xi].roles.indexOf(role);
+  const norm = p => ({ x: p.x / W, y: p.y / H });
+  const P2 = arr => arr.map(norm);
+  const arcs = [], loops = [];
+  const open = comps.some(c => !c.closed);
+
+  comps.forEach((cp, ci) => {
+    const P = g.P[ci], n = P.length;
+    if (n < 2) return;
+    const occ = [];
+    g.cr.forEach((c, xi) => {
+      const sa = g.segs[c.a], sb = g.segs[c.b];
+      if (sa.ci === ci) occ.push({ xi, seg: sa.k, k: sa.k + c.ta, role: ['in1', 'out1'] });
+      if (sb.ci === ci) occ.push({ xi, seg: sb.k, k: sb.k + c.tb, role: ['in2', 'out2'] });
+    });
+    occ.sort((p, q) => p.k - q.k);
+    const L = occ.length;
+    const between = (k1, k2, wrap) => {
+      const out = [];
+      if (k1 === k2 && !wrap) return out;
+      let idx = (k1 + 1) % n;
+      for (let i = 0; i <= n; i++) { out.push(P[idx]); if (idx === k2) break; idx = (idx + 1) % n; }
+      return out;
+    };
+    if (cp.closed) {
+      if (!L) { loops.push({ pts: P2(P) }); return; }
+      for (let i = 0; i < L; i++) {
+        const o1 = occ[i], o2 = occ[(i + 1) % L];
+        arcs.push({
+          a: { c: o1.xi, s: slotOf(o1.xi, o1.role[1]) },
+          b: { c: o2.xi, s: slotOf(o2.xi, o2.role[0]) },
+          pts: [endpoint(o1.xi, o1.role[1]), ...P2(between(o1.seg, o2.seg, i === L - 1)), endpoint(o2.xi, o2.role[0])]
+        });
+      }
+    } else {
+      if (!L) { arcs.push({ a: null, b: null, pts: P2(P) }); return; }
+      const f = occ[0];
+      arcs.push({ a: null, b: { c: f.xi, s: slotOf(f.xi, f.role[0]) }, pts: [...P2(P.slice(0, f.seg + 1)), endpoint(f.xi, f.role[0])] });
+      for (let i = 0; i < L - 1; i++) {
+        const o1 = occ[i], o2 = occ[i + 1];
+        arcs.push({ a: { c: o1.xi, s: slotOf(o1.xi, o1.role[1]) }, b: { c: o2.xi, s: slotOf(o2.xi, o2.role[0]) }, pts: [endpoint(o1.xi, o1.role[1]), ...P2(between(o1.seg, o2.seg, false)), endpoint(o2.xi, o2.role[0])] });
+      }
+      const l = occ[L - 1];
+      arcs.push({ a: { c: l.xi, s: slotOf(l.xi, l.role[1]) }, b: null, pts: [endpoint(l.xi, l.role[1]), ...P2(P.slice(l.seg + 1))] });
+    }
+  });
+  return { crossings, arcs, loops, open };
+}
+
+function arcEndIndex(D) {
+  const m = new Map();
+  D.arcs.forEach((a, i) => {
+    if (a.a) m.set(a.a.c + ':' + a.a.s, { i, e: 'a' });
+    if (a.b) m.set(a.b.c + ':' + a.b.s, { i, e: 'b' });
+  });
+  return m;
+}
+
+// Generic rewiring. 'removed' crossings disappear. 'partner' maps each slot at a removed crossing
+// to the slot it is joined to. Arcs are chained through removed crossings; chains that end at
+// surviving crossings or free ends become arcs; closed chains become loops.
+function rewire(D, removed, partner) {
+  const endIdx = arcEndIndex(D);
+  const terminal = e => !e || !removed.has(e.c);
+  const visited = new Array(D.arcs.length).fill(false);
+  const newIdx = c => c - [...removed].filter(r => r < c).length;
+  const remap = e => (e ? { c: newIdx(e.c), s: e.s } : null);
+  const concat = seq => {
+    const pts = [];
+    seq.forEach(({ i, d }) => {
+      const ps = d === 1 ? D.arcs[i].pts : [...D.arcs[i].pts].reverse();
+      ps.forEach(p => { const l = pts[pts.length - 1]; if (!l || Math.hypot(l.x - p.x, l.y - p.y) > 1e-9) pts.push(p); });
+    });
+    return pts;
+  };
+  const walk = (start, dir) => {
+    const seq = []; let i = start, d = dir;
+    for (;;) {
+      visited[i] = true; seq.push({ i, d });
+      const arc = D.arcs[i], exit = d === 1 ? arc.b : arc.a;
+      if (terminal(exit)) return { seq, startEnd: dir === 1 ? D.arcs[start].a : D.arcs[start].b, endEnd: exit };
+      const hit = endIdx.get(partner.get(exit.c + ':' + exit.s));
+      if (visited[hit.i]) return { seq, cycle: true };
+      i = hit.i; d = hit.e === 'a' ? 1 : -1;
+    }
+  };
+  const chains = [], cycles = [];
+  D.arcs.forEach((arc, i) => {
+    if (visited[i]) return;
+    if (terminal(arc.a)) chains.push(walk(i, 1));
+    else if (terminal(arc.b)) chains.push(walk(i, -1));
+  });
+  D.arcs.forEach((_, i) => { if (!visited[i]) cycles.push(walk(i, 1)); });
+
+  const newArcs = chains.map(ch => ({ a: remap(ch.startEnd), b: remap(ch.endEnd), pts: concat(ch.seq) }));
+  const cyc = cycles.map(cy => {
+    const pts = concat(cy.seq);
+    if (pts.length > 1 && Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y) < 1e-9) pts.pop();
+    return { loop: { pts }, arcs: cy.seq.map(x => x.i) };
+  });
+  return {
+    D: { crossings: D.crossings.filter((_, i) => !removed.has(i)), arcs: newArcs, loops: [...D.loops, ...cyc.map(x => x.loop)], open: D.open },
+    cycles: cyc
+  };
+}
+
+// Smooth crossing c. 'oriented' pairs each incoming end with an outgoing end (the skein-relation term).
+function smoothD(D, c, kind) {
+  const X = D.crossings[c];
+  const typeOf = s => (X.roles[s].startsWith('in') ? 'in' : 'out');
+  const P1 = [[0, 1], [2, 3]], P2 = [[1, 2], [3, 0]];
+  const orientedPairs = P1.every(([p, q]) => typeOf(p) !== typeOf(q)) ? P1 : P2;
+  const otherPairs = orientedPairs === P1 ? P2 : P1;
+  const pairs = kind === 'oriented' ? orientedPairs : otherPairs;
+  const partner = new Map();
+  pairs.forEach(([p, q]) => {
+    partner.set(c + ':' + p, c + ':' + q);
+    partner.set(c + ':' + q, c + ':' + p);
+  });
+  const r = rewire(D, new Set([c]), partner);
+  return { D: r.D, newLoops: r.cycles.map(x => x.loop), cycles: r.cycles };
+}
+
+function kinks(D) {
+  const out = [], seen = new Set();
+  if (!D) return out;
+  D.arcs.forEach(a => {
+    if (a.a && a.b && a.a.c === a.b.c && !seen.has(a.a.c)) { seen.add(a.a.c); out.push(a.a.c); }
+  });
+  return out;
+}
+
+// R2: two arcs x and y join the same two crossings A and B, and x is over at both.
+// Removing the bigon joins the outer ends of each strand straight through.
+function findR2(D) {
+  const out = [], seen = new Set();
+  if (!D || D.open) return out;
+  const over = c => D.crossings[c].over;
+  const strandAt = e => +D.crossings[e.c].roles[e.s].slice(-1);
+  D.arcs.forEach((x, xi) => {
+    if (!x.a || !x.b || x.a.c === x.b.c) return;
+    const A = x.a.c, B = x.b.c;
+    if (strandAt(x.a) !== over(A) || strandAt(x.b) !== over(B)) return;
+    D.arcs.forEach((y, yi) => {
+      if (yi === xi || !y.a || !y.b) return;
+      const yA = y.a.c === A ? y.a : (y.b.c === A ? y.b : null);
+      const yB = y.a.c === B ? y.a : (y.b.c === B ? y.b : null);
+      if (!yA || !yB) return;
+      const opp = (p, q) => ((p - q + 4) % 4) === 2;
+      if (opp(x.a.s, yA.s) || opp(x.b.s, yB.s)) return;
+      const key = [xi, yi].sort((p, q) => p - q).join(',');
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ type: 'R2', crossings: [A, B], x: xi, y: yi, slots: { xA: x.a.c === A ? x.a.s : x.b.s, xB: x.a.c === B ? x.a.s : x.b.s, yA: yA.s, yB: yB.s } });
+    });
+  });
+  return out;
+}
+
+function applyR2(cd) {
+  const [A, B] = cd.crossings, { xA, xB, yA, yB } = cd.slots;
+  const k = (c, s) => c + ':' + s;
+  const partner = new Map();
+  const link = (p, q) => { partner.set(p, q); partner.set(q, p); };
+  link(k(A, xA), k(B, xB));
+  link(k(A, yA), k(B, yB));
+  link(k(A, (xA + 2) % 4), k(B, (xB + 2) % 4));
+  link(k(A, (yA + 2) % 4), k(B, (yB + 2) % 4));
+  const r = rewire(S.D, new Set([A, B]), partner);
+  const drop = r.cycles.filter(cy => cy.arcs.includes(cd.x) || cy.arcs.includes(cd.y)).map(cy => cy.loop);
+  const dropSet = new Set(drop);
+  S.D = { ...r.D, loops: r.D.loops.filter(l => !dropSet.has(l)) };
+}
+
+function area(pts) {
+  let s = 0;
+  for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; s += p.x * q.y - q.x * p.y; }
+  return Math.abs(s) / 2;
+}
+
+// Smoothing a kink in the oriented way leaves the kink loop as a crossing-free loop. Drop it.
+// If nothing else is left, keep the largest loop: that is the knot itself.
+// Smoothing a kink in the oriented way closes the kink arc into its own crossing-free cycle.
+// Drop exactly that cycle. Other crossing-free cycles are separate components and stay.
+function applyR1(c) {
+  const kinkArc = S.D.arcs.findIndex(a => a.a && a.b && a.a.c === c && a.b.c === c);
+  const r = smoothD(S.D, c, 'oriented');
+  const dropSet = new Set(r.cycles.filter(cy => cy.arcs.includes(kinkArc)).map(cy => cy.loop));
+  S.D = { ...r.D, loops: r.D.loops.filter(l => !dropSet.has(l)) };
+}
+
+function gaussOf(D) {
+  if (D.open) return null;
+  const endIdx = arcEndIndex(D), visited = new Array(D.arcs.length).fill(false), seqs = [];
+  const pass = e => {
+    const X = D.crossings[e.c], strand = X.roles[e.s].endsWith('1') ? 1 : 2;
+    return (strand === X.over ? 'O' : 'U') + (e.c + 1);
+  };
+  D.arcs.forEach((_, i) => {
+    if (visited[i]) return;
+    const seq = []; let cur = i, d = 1;
+    for (;;) {
+      visited[cur] = true;
+      const arc = D.arcs[cur], exit = d === 1 ? arc.b : arc.a;
+      seq.push(pass(exit));
+      const hit = endIdx.get(exit.c + ':' + ((exit.s + 2) % 4));
+      if (visited[hit.i]) break;
+      cur = hit.i; d = hit.e === 'a' ? 1 : -1;
+    }
+    seqs.push(seq.join(' '));
+  });
+  return seqs;
+}
+
+
+// Set over/under so the Gauss code alternates along the first traversal. Returns false if impossible.
+function alternateD(D) {
+  if (D.open) return false;
+  const endIdx = arcEndIndex(D), visited = new Array(D.arcs.length).fill(false), passes = [];
+  D.arcs.forEach((_, i) => {
+    if (visited[i]) return;
+    let cur = i, d = 1;
+    for (;;) {
+      visited[cur] = true;
+      const arc = D.arcs[cur], exit = d === 1 ? arc.b : arc.a;
+      passes.push({ c: exit.c, strand: D.crossings[exit.c].roles[exit.s].endsWith('1') ? 1 : 2 });
+      const hit = endIdx.get(exit.c + ':' + ((exit.s + 2) % 4));
+      if (visited[hit.i]) break;
+      cur = hit.i; d = hit.e === 'a' ? 1 : -1;
+    }
+  });
+  const want = new Map();
+  for (let k = 0; k < passes.length; k++) {
+    const p = passes[k];
+    if (k % 2 === 0) {
+      if (want.has(p.c)) return false;
+      want.set(p.c, p.strand);
+    }
+  }
+  for (let k = 0; k < passes.length; k++) {
+    const p = passes[k], over = k % 2 === 0 ? p.strand : (p.strand === 1 ? 2 : 1);
+    if (want.get(p.c) !== p.strand && k % 2 === 0) return false;
+    if (k % 2 === 1 && want.get(p.c) === p.strand) return false;
+  }
+  D.crossings.forEach((X, c) => { const w = want.get(c); if (w && w !== X.over) { X.over = w; X.sign = -X.sign; } });
+  return true;
+}
+
+function writheOf(D) { return D.crossings.reduce((s, c) => s + c.sign, 0); }
+
+/* ---------- Laurent polynomials: Map from exponent key to coefficient ---------- */
+
+const pkey = e => e.join(',');
+const pdec = k => k.split(',').map(Number);
+function pm(exps, c = 1) { return new Map(c ? [[pkey(exps), c]] : []); }
+function padd(p, q) {
+  const r = new Map(p);
+  for (const [k, v] of q) { const n = (r.get(k) || 0) + v; if (n) r.set(k, n); else r.delete(k); }
+  return r;
+}
+function pmul(p, q) {
+  const r = new Map();
+  for (const [k1, v1] of p) for (const [k2, v2] of q) {
+    const e1 = pdec(k1), e2 = pdec(k2);
+    const k = pkey(e1.map((x, i) => x + e2[i]));
+    const n = (r.get(k) || 0) + v1 * v2;
+    if (n) r.set(k, n); else r.delete(k);
+  }
+  return r;
+}
+function pneg(p) { return new Map([...p].map(([k, v]) => [k, -v])); }
+function ppow(p, n, nv) {
+  let r = pm(new Array(nv).fill(0));
+  for (let i = 0; i < n; i++) r = pmul(r, p);
+  return r;
+}
+function pstr(p, vars) {
+  if (!p) return 'unresolved';
+  if (!p.size) return '0';
+  const terms = [...p].sort((x, y) => {
+    const ex = pdec(x[0]), ey = pdec(y[0]);
+    for (let i = 0; i < ex.length; i++) if (ex[i] !== ey[i]) return ey[i] - ex[i];
+    return 0;
+  });
+  return terms.map(([k, v], i) => {
+    const e = pdec(k);
+    const mon = e.map((n, j) => (n === 0 ? '' : (n === 1 ? vars[j] : `${vars[j]}^${n}`))).filter(Boolean).join('·');
+    const c = Math.abs(v), sign = v < 0 ? '−' : '+';
+    const body = !mon ? String(c) : (c === 1 ? '' : c + '·') + mon;
+    if (i === 0) return (v < 0 ? '−' : '') + body;
+    return ' ' + sign + ' ' + body;
+  }).join('');
+}
+
+// Each invariant: how P(D) relates to P(D') (crossing switched) and P(D0) (oriented smoothing), by crossing sign,
+// plus the base values for the unknot and for unlinks.
+const INV = {
+  homfly: {
+    label: 'HOMFLY-PT', vars: ['a', 'z'],
+    coefs: s => (s > 0 ? { sw: pm([-2, 0]), sm: pm([-1, 1]) } : { sw: pm([2, 0]), sm: pm([1, 1], -1) }),
+    unknot: () => pm([0, 0]),
+    unlink: c => ppow(pmul(padd(pm([1, 0]), pm([-1, 0], -1)), pm([0, -1])), c - 1, 2),
+    text: s => (s > 0 ? 'P(D) = a⁻²·P(D′) + a⁻¹z·P(D₀)' : 'P(D) = a²·P(D′) − a·z·P(D₀)')
+  },
+  conway: {
+    label: 'Conway (Alexander)', vars: ['z'],
+    coefs: s => (s > 0 ? { sw: pm([0]), sm: pm([1]) } : { sw: pm([0]), sm: pm([1], -1) }),
+    unknot: () => pm([0]),
+    unlink: c => (c >= 2 ? new Map() : pm([0])),
+    text: s => (s > 0 ? '∇(D) = ∇(D′) + z·∇(D₀)' : '∇(D) = ∇(D′) − z·∇(D₀)')
+  },
+  jones: {
+    label: 'Jones', vars: ['s'],
+    coefs: s => (s > 0 ? { sw: pm([4]), sm: padd(pm([3]), pm([1], -1)) } : { sw: pm([-4]), sm: padd(pm([-3]), pm([-1], -1)) }),
+    unknot: () => pm([0]),
+    unlink: c => ppow(pneg(padd(pm([1]), pm([-1]))), c - 1, 1),
+    text: s => (s > 0 ? 'V(D) = s⁴·V(D′) + (s³ − s)·V(D₀)' : 'V(D) = s⁻⁴·V(D′) + (s⁻³ − s⁻¹)·V(D₀)')
+  }
+};
+
+
+/* ---------- direct HOMFLY by descending diagrams (no R-moves) ---------- */
+
+// Passes along each component, in traversal order. over = this pass is the over strand.
+function passesOf(D) {
+  const endIdx = arcEndIndex(D), visited = new Array(D.arcs.length).fill(false), comps = [];
+  D.arcs.forEach((_, i) => {
+    if (visited[i]) return;
+    const seq = []; let cur = i, d = 1;
+    for (;;) {
+      visited[cur] = true;
+      const arc = D.arcs[cur], exit = d === 1 ? arc.b : arc.a;
+      const strand = D.crossings[exit.c].roles[exit.s].endsWith('1') ? 1 : 2;
+      seq.push({ c: exit.c, over: strand === D.crossings[exit.c].over });
+      const hit = endIdx.get(exit.c + ':' + ((exit.s + 2) % 4));
+      if (visited[hit.i]) break;
+      cur = hit.i; d = hit.e === 'a' ? 1 : -1;
+    }
+    comps.push(seq);
+  });
+  return comps;
+}
+
+// First crossing (in component order) met first as the under strand. -1 if the diagram is descending.
+function firstUnderCrossing(D) {
+  const seen = new Set();
+  for (const comp of passesOf(D)) for (const p of comp) {
+    if (seen.has(p.c)) continue;
+    seen.add(p.c);
+    if (!p.over) return p.c;
+  }
+  return -1;
+}
+
+// P(D) from skein switches and smoothings only. Descending diagrams are stacked unlinks.
+function directPoly(D, inv, memo) {
+  const I = INV[inv];
+  if (D.open) return null;
+  const key = keyOf(D) + '|' + inv;
+  if (memo.has(key)) return memo.get(key);
+  let res;
+  const bad = firstUnderCrossing(D);
+  if (bad < 0) {
+    res = I.unlink(passesOf(D).length + D.loops.length);
+  } else {
+    const X = D.crossings[bad];
+    const sw = cloneD(D);
+    sw.crossings[bad].over = X.over === 1 ? 2 : 1;
+    sw.crossings[bad].sign = -X.sign;
+    const a = directPoly(sw, inv, memo);
+    const b = directPoly(smoothD(D, bad, 'oriented').D, inv, memo);
+    const cs = I.coefs(X.sign);
+    res = padd(pmul(cs.sw, a), pmul(cs.sm, b));
+  }
+  memo.set(key, res);
+  return res;
+}
+
+// keyOf is needed by directPoly.
+function keyOf(D) { return JSON.stringify({ g: gaussOf(D), l: D.loops.length, o: D.crossings.map(x => x.over), s: D.crossings.map(x => x.sign) }); }
+
+/* ---------- skein tree ---------- */
+
+function mkNode(D) { return { id: ++NODE_ID, D, expansion: null, simp: null }; }
+// Records a simplified version of a node as its own node, with its own expansions.
+function setSimp(node, D, moves) { node.simp = mkNode(D); node.simp.moves = moves; return node.simp; }
+// The diagram a leaf is judged by: its simplified version if one has been checked.
+function eff(n) { return n.simp ? n.simp.D : n.D; }
+
+function classify(D) {
+  if (D.open || D.crossings.length) return 'open';
+  return D.loops.length === 1 ? 'unknot' : 'unlink';
+}
+
+function expandNode(node, ci) {
+  const D = node.D, X = D.crossings[ci];
+  const sw = cloneD(D);
+  sw.crossings[ci].over = X.over === 1 ? 2 : 1;
+  sw.crossings[ci].sign = -X.sign;
+  const sm = smoothD(D, ci, 'oriented').D;
+  node.expansion = { ci, sign: X.sign, sw: mkNode(sw), sm: mkNode(sm) };
+}
+
+// red = some branch still open, amber = finished without the unknot, green = all unknot.
+function colorOf(n) {
+  if (n.expansion) {
+    const a = colorOf(n.expansion.sw), b = colorOf(n.expansion.sm);
+    if (a === 'red' || b === 'red') return 'red';
+    if (a === 'amber' || b === 'amber') return 'amber';
+    return 'green';
+  }
+  if (n.simp) return colorOf(n.simp);
+  const s = classify(n.D);
+  return s === 'open' ? 'red' : s === 'unknot' ? 'green' : 'amber';
+}
+
+function openLeaves(n) {
+  if (n.expansion) return openLeaves(n.expansion.sw) + openLeaves(n.expansion.sm);
+  if (n.simp) return openLeaves(n.simp);
+  return classify(n.D) === 'open' ? 1 : 0;
+}
+
+function polyOf(n, inv) {
+  const I = INV[inv];
+  if (n.expansion) {
+    const a = polyOf(n.expansion.sw, inv), b = polyOf(n.expansion.sm, inv);
+    if (!a || !b) return null;
+    const cs = I.coefs(n.expansion.sign);
+    return padd(pmul(cs.sw, a), pmul(cs.sm, b));
+  }
+  if (n.simp) return polyOf(n.simp, inv);
+  const s = classify(n.D);
+  if (s === 'open') return null;
+  return s === 'unknot' ? I.unknot() : I.unlink(n.D.loops.length);
+}
+
+// Depth-limited search for any fully resolved expansion. Used by the tests, not the UI.
+function resolveAny(D, inv, depth) {
+  const I = INV[inv];
+  if (D.open) return null;
+  if (!D.crossings.length) return classify(D) === 'unknot' ? I.unknot() : I.unlink(D.loops.length);
+  if (depth === 0) return null;
+  for (let c = 0; c < D.crossings.length; c++) {
+    const X = D.crossings[c];
+    const sw = cloneD(D);
+    sw.crossings[c].over = X.over === 1 ? 2 : 1;
+    sw.crossings[c].sign = -X.sign;
+    const a = resolveAny(sw, inv, depth - 1);
+    if (!a) continue;
+    const b = resolveAny(smoothD(D, c, 'oriented').D, inv, depth - 1);
+    if (!b) continue;
+    const cs = I.coefs(X.sign);
+    return padd(pmul(cs.sw, a), pmul(cs.sm, b));
+  }
+  return null;
+}
+
+/* ---------- state ---------- */
+
+function log(t) { S.log.push(t); if (S.log.length > 200) S.log.shift(); }
+function pushUndo() { S.undo.push(JSON.stringify({ D: S.D, raw: S.raw, clicks: S.smoothClicks })); if (S.undo.length > 100) S.undo.shift(); }
+function restoreUndo(js) { const s = JSON.parse(js); S.D = s.D; S.raw = s.raw; S.smoothClicks = s.clicks || 0; }
+
+function recompute() {
+  CANDS = [...kinks(S.D).map(c => ({ type: 'R1', crossings: [c] })), ...findR2(S.D)];
+  if (S.D && S.sel >= S.D.crossings.length) S.sel = -1;
+  update();
+}
+function update() {
+  if (S.treeStale) {
+    const reason = S.treeStale;
+    S.treeStale = false;
+    if (S.tree && S.D && !S.drawing) {
+      S.tree = mkNode(cloneD(S.D));
+      S.focus = null;
+      log(`Skein tree rebuilt from the changed diagram (${reason}); earlier expansions were dropped.`);
+    } else S.tree = null;
+  }
+  schedule(); renderPanel();
+}
+
+// Any edit detaches the stage from the tree.
+// A change to the diagram marks the skein tree as stale. update() rebuilds its root from the changed
+// diagram after the change is applied, so the tree always shows what is on the stage.
+function markTreeStale(reason) {
+  if (!S.tree) return;
+  S.treeStale = reason;
+  S.focus = null; S.poly = null;
+}
+function clearTree(reason) {
+  if (!S.tree) return;
+  S.tree = null; S.focus = null; S.poly = null; S.treeStale = false;
+  log(`Skein tree cleared: ${reason}.`);
+}
+function edited() { markTreeStale('the diagram changed'); S.focus = null; S.relation = ''; S.poly = null; S.smoothClicks = 0; }
+
+function startDraw(p) {
+  pushUndo(); edited();
+  S.D = null; S.tree = null; S.comps = [{ pts: [], closed: false }]; S.sel = -1;
+  S.drawing = true;
+  log('Started a string.');
+  if (p) S.comps[0].pts.push({ x: p.x / W, y: p.y / H });
+  update();
+}
+
+function addPoint(p) {
+  if (!S.drawing) return;
+  const q = { x: p.x / W, y: p.y / H };
+  const pts = S.comps[0].pts, last = pts[pts.length - 1];
+  if (last && dpx(last, q) < 3) return;
+  pts.push(q);
+  update();
+}
+
+// Finishing always closes the knot: the last point is joined back to the first.
+// The lumpy stroke is kept as drawn; Smooth is a separate step.
+function finishDraw() {
+  if (!S.drawing) return;
+  S.drawing = false; S.down = false;
+  const pts = S.comps[0].pts;
+  while (pts.length > 2 && dpx(pts[pts.length - 1], pts[pts.length - 2]) < 8) pts.pop();
+  if (pts.length >= 3 && dpx(pts[pts.length - 1], pts[0]) < 18) pts.pop();
+  if (pts.length < 3) { S.comps = []; S.D = null; S.raw = null; log('String was too short and was discarded.'); }
+  else {
+    S.raw = pts.map(p => ({ x: p.x, y: p.y }));
+    S.D = buildD([{ pts: S.raw, closed: true }]);
+    log(`Closed a knot from ${pts.length} points.`);
+  }
+  S.comps = [];
+  recompute();
+}
+
+// Unit direction (in px) from each crossing toward the arc end at each slot, from the current geometry.
+function crossingRays(D) {
+  const endIdx = arcEndIndex(D);
+  return D.crossings.map((X, c) => {
+    const C = px(X);
+    const rays = [];
+    for (let s = 0; s < 4; s++) {
+      const h = endIdx.get(c + ':' + s);
+      const arc = D.arcs[h.i];
+      const e = h.e === 'a' ? arc.pts[0] : arc.pts[arc.pts.length - 1];
+      const q = px(e);
+      const dx = q.x - C.x, dy = q.y - C.y, L = Math.hypot(dx, dy) || 1;
+      rays.push({ x: dx / L, y: dy / L });
+    }
+    return rays;
+  });
+}
+
+// Rotates each crossing's two strands symmetrically about their bisector until they meet at 90 degrees.
+// Returns the new unit direction for every slot (pointing out of the crossing).
+function rightAngleRays(D) {
+  const cur = crossingRays(D);
+  return D.crossings.map((X, c) => {
+    const rays = cur[c].slice();
+    const s1 = X.roles.findIndex(r => r === 'out1'), s2 = X.roles.findIndex(r => r === 'out2');
+    const i1 = X.roles.findIndex(r => r === 'in1'), i2 = X.roles.findIndex(r => r === 'in2');
+    const phi1 = Math.atan2(rays[s1].y, rays[s1].x), phi2 = Math.atan2(rays[s2].y, rays[s2].x);
+    // Signed angle from strand 1 to strand 2, in (-pi, pi]. Targets are the bisector plus and minus 45 degrees,
+    // so each strand turns by only a few degrees and the pair ends up 90 degrees apart.
+    let d = phi2 - phi1;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d <= -Math.PI) d += 2 * Math.PI;
+    const sg = d < 0 ? -1 : 1;
+    const rot = (v, a) => ({ x: v.x * Math.cos(a) - v.y * Math.sin(a), y: v.x * Math.sin(a) + v.y * Math.cos(a) });
+    const o1 = rot(rays[s1], d / 2 - sg * Math.PI / 4), o2 = rot(rays[s2], -d / 2 + sg * Math.PI / 4);
+    rays[s1] = o1; rays[i1] = { x: -o1.x, y: -o1.y };
+    rays[s2] = o2; rays[i2] = { x: -o2.x, y: -o2.y };
+    return rays;
+  });
+}
+
+// Number of places where drawn curve pieces (arcs and loops) touch each other. A clean drawing has none.
+function curveHits(D) {
+  const segs = [];
+  D.arcs.forEach((a, ai) => { for (let k = 0; k + 1 < a.pts.length; k++) segs.push({ id: 'a' + ai, k, n: a.pts.length - 1, A: a.pts[k], B: a.pts[k + 1] }); });
+  D.loops.forEach((l, li) => { const n = l.pts.length; for (let k = 0; k < n; k++) segs.push({ id: 'l' + li, k, n, closed: true, A: l.pts[k], B: l.pts[(k + 1) % n] }); });
+  let hits = 0;
+  for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+    const x = segs[i], y = segs[j];
+    if (x.id === y.id && (Math.abs(x.k - y.k) <= 1 || (x.closed && Math.abs(x.k - y.k) === x.n - 1))) continue;
+    if (inter(x.A, x.B, y.A, y.B)) hits++;
+  }
+  return hits;
+}
+
+// Smoothed arc and loop points for a given amount of corner-cutting, in px. Crossings and the 90-degree rays are fixed.
+function smoothedShapes(D, rays, iters, baseArcs, baseLoops) {
+  const endPoint = (c, s) => {
+    const C = px(D.crossings[c]), r = rays[c][s];
+    return { x: C.x + r.x * R_PX, y: C.y + r.y * R_PX };
+  };
+  const arcs = D.arcs.map((arc, i) => {
+    const base = baseArcs[i];
+    const A = endPoint(arc.a.c, arc.a.s), B = endPoint(arc.b.c, arc.b.s);
+    const rA = rays[arc.a.c][arc.a.s], rB = rays[arc.b.c][arc.b.s];
+    // Drawn points right beside a crossing make the curve double back into it, so drop them first.
+    const inner = base.slice(1, -1).map(p => px(p)).filter(p => D.crossings.every(X => {
+      const C = px(X);
+      return Math.hypot(p.x - C.x, p.y - C.y) > CLEAR_PX;
+    }));
+    const P = [A, ...inner, B];
+    return iters > 0 ? smoothStroke(P, false, iters) : P;
+  });
+  const loops = D.loops.map((l, i) => (iters > 0 ? smoothStroke(baseLoops[i], true, iters) : baseLoops[i]));
+  return { arcs, loops };
+}
+const CLEAR_PX = 4;
+
+const SMOOTH_MAX = 5, SMOOTH_START = 3;
+
+// Smooths the drawn curves. Each click raises the smoothing level, always starting from the drawn points,
+// so repeated clicks keep smoothing further without piling up points. Crossings stay where they are,
+// each crosses at 90 degrees, and flips and knot type are kept. The strongest level that creates no new crossings is used.
+function smoothDiagram() {
+  if (!S.D) return;
+  const clicks = (S.smoothClicks || 0) + 1;
+  const level = Math.min(SMOOTH_START + clicks, SMOOTH_MAX);
+  pushUndo();
+  markTreeStale('the curves were smoothed');
+  const D = S.D;
+  D.arcs.forEach(a => { if (!a.ctrl) a.ctrl = a.pts; });
+  D.loops.forEach(l => { if (!l.ctrl) l.ctrl = l.pts; });
+  const baseArcs = D.arcs.map(a => a.ctrl), baseLoops = D.loops.map(l => l.ctrl);
+  const rays = rightAngleRays(D);
+  let chosen = null, used = 0;
+  for (let iters = level; iters >= 1; iters--) {
+    const sh = smoothedShapes(D, rays, iters, baseArcs, baseLoops);
+    const trial = { ...D, arcs: D.arcs.map((a, i) => ({ ...a, pts: sh.arcs[i] })), loops: D.loops.map((l, i) => ({ ...l, pts: sh.loops[i] })) };
+    if (curveHits(trial) === 0) { chosen = sh; used = iters; break; }
+  }
+  S.smoothClicks = clicks;
+  if (!chosen) {
+    // Nothing safe at the crossings: keep the drawn shape rather than create crossings that are not in the diagram.
+    chosen = { arcs: baseArcs.map(a => a.map(p => px(p))), loops: baseLoops.map(l => l.map(p => px(p))) };
+    used = 0;
+    log('Smoothing would have created new crossings near a tight spot, so the drawn shape was kept.');
+  }
+  D.arcs.forEach((a, i) => { a.pts = chosen.arcs[i].map(p => ({ x: p.x / W, y: p.y / H })); });
+  D.loops.forEach((l, i) => { l.pts = chosen.loops[i].map(p => ({ x: p.x / W, y: p.y / H })); });
+  log(used ? `Smoothed the curves (level ${level}, applied ${used}): crossings are at right angles; crossings and flips are unchanged.`
+           : `Smoothing level ${level} was not applied; the shape is unchanged.`);
+  recompute();
+}
+
+function cancelDraw() {
+  S.drawing = false; S.down = false; S.comps = [];
+  if (S.undo.length) restoreUndo(S.undo.pop());
+  else S.D = null;
+  log('Cancelled the string.');
+  recompute();
+}
+
+function undo() {
+  if (S.drawing) { cancelDraw(); return; }
+  if (!S.undo.length) return;
+  restoreUndo(S.undo.pop());
+  edited();
+  log('Undid the last change.');
+  recompute();
+}
+
+function clearAll() {
+  pushUndo(); edited();
+  S.D = null; S.raw = null; S.comps = []; S.drawing = false; S.sel = -1; S.tree = null;
+  log('Cleared the diagram.');
+  recompute();
+}
+
+const EXAMPLES = {
+  trefoil: { label: 'Trefoil', alt: true, fn: t => [Math.sin(t) + 2 * Math.sin(2 * t), Math.cos(t) - 2 * Math.cos(2 * t)], N: 72, R: () => Math.min(W, H) / 7 },
+  limacon: { label: 'Limaçon', fn: t => { const r = 0.5 + Math.cos(t); return [r * Math.cos(t), r * Math.sin(t)]; }, N: 96, R: () => Math.min(W, H) / 3 },
+  lissajous: { label: 'Lissajous', fn: t => [Math.sin(3 * t + 0.4), Math.sin(2 * t)], N: 120, R: () => Math.min(W, H) * 0.4 }
+};
+
+function loadExample(name) {
+  const ex = EXAMPLES[name];
+  if (!ex) return;
+  pushUndo(); edited();
+  S.drawing = false; S.comps = [];
+  const R = ex.R(), pts = [];
+  for (let i = 0; i < ex.N; i++) {
+    const [X, Y] = ex.fn(TAU * i / ex.N);
+    pts.push({ x: (W / 2 + R * X) / W, y: (H / 2 - R * Y) / H });
+  }
+  S.raw = pts.map(p => ({ x: p.x, y: p.y }));
+  S.D = buildD([{ pts, closed: true }]);
+  if (ex.alt) alternateD(S.D);
+  S.sel = -1; S.tree = null;
+  log(`Loaded ${ex.label}.`);
+  recompute();
+}
+
+function flip(c) {
+  pushUndo(); edited();
+  const X = S.D.crossings[c];
+  X.over = X.over === 1 ? 2 : 1;
+  X.sign = -X.sign;
+  log(`Flipped crossing ${c + 1}.`);
+  recompute();
+}
+
+function moveLabel(cd, D) {
+  if (cd.type === 'R1') return `R1 on the kink at crossing ${cd.crossings[0] + 1}`;
+  return `R2 on the bigon between crossings ${cd.crossings[0] + 1} and ${cd.crossings[1] + 1}`;
+}
+
+// Runs R1/R2 on a copy of D. Returns the result and the list of moves made.
+function simplifyCopy(D) {
+  const save = S.D;
+  S.D = cloneD(D);
+  const moves = [];
+  for (let n = 0; n < 200; n++) {
+    const cands = [...kinks(S.D).map(c => ({ type: 'R1', crossings: [c] })), ...findR2(S.D)];
+    if (!cands.length) break;
+    const cd = cands[0];
+    moves.push(moveLabel(cd, S.D));
+    if (cd.type === 'R1') applyR1(cd.crossings[0]); else applyR2(cd);
+  }
+  const out = S.D;
+  S.D = save;
+  return { D: out, moves };
+}
+
+function applyCandidate(cd) {
+  pushUndo(); edited();
+  const label = moveLabel(cd, S.D);
+  if (cd.type === 'R1') applyR1(cd.crossings[0]); else applyR2(cd);
+  log(`Move: ${label}. Now ${S.D.crossings.length} crossings.`);
+  S.sel = -1;
+  recompute();
+}
+
+function autoSimplify() {
+  pushUndo();
+  const r = simplifyCopy(S.D);
+  // With a skein tree, the result is recorded on the node it came from, so the expansions are kept.
+  const target = S.tree ? (S.focus || S.tree) : null;
+  if (target) {
+    const sn = setSimp(target, r.D, r.moves);
+    S.poly = null;
+    S.focus = sn;
+    S.D = cloneD(sn.D);
+    log('Simplified the diagram; the tree keeps its expansions and the simplified version is selected.');
+    r.moves.forEach((m, i) => log(`Auto step ${i + 1}: ${m}.`));
+    S.sel = -1;
+    recompute();
+    return;
+  } else edited();
+  S.D = r.D;
+  if (!r.moves.length) log('Nothing to simplify.');
+  r.moves.forEach((m, i) => log(`Auto step ${i + 1}: ${m}.`));
+  log(`Auto-simplify finished with ${S.D.crossings.length} crossings.`);
+  S.sel = -1;
+  recompute();
+}
+
+// Simplifies the focused leaf. If the result is the unknot, it is stored on the tree node.
+function checkUnknot() {
+  S.poly = null;
+  const node = S.focus;
+  if (!node || node.expansion) { log('Check unknot works on a tree leaf. Click a leaf first.'); update(); return; }
+  const r = simplifyCopy(node.D);
+  r.moves.forEach((m, i) => log(`Check step ${i + 1}: ${m}.`));
+  const n = r.D.crossings.length;
+  if (!r.D.open && n === 0) {
+    // No crossings left: nothing else can move, so the diagram is an unlink of its loops.
+    const c = r.D.loops.length, kind = c === 1 ? 'the unknot' : `an unlink of ${c} unknots`;
+    setSimp(node, r.D, r.moves);
+    S.relation = `Check passed: simplified to ${kind} in ${r.moves.length} move${r.moves.length === 1 ? '' : 's'}. The tree is updated.`;
+    log(`Check: the leaf is ${kind}.`);
+  } else {
+    S.relation = `Check: simplified to ${n} crossing${n === 1 ? '' : 's'} with ${r.moves.length} move${r.moves.length === 1 ? '' : 's'}, not recognized as the unknot. The tree is unchanged.`;
+    log(`Check: not recognized as the unknot (${n} crossing${n === 1 ? '' : 's'} left).`);
+  }
+  update();
+}
+
+// Polynomial from the tree, cross-checked against the direct computation on the root diagram.
+function computePoly() {
+  const root = S.tree;
+  if (!root) return;
+  if (colorOf(root) === 'red') { log('Some branches are still open. Expand or check them first.'); update(); return; }
+  const I = INV[S.inv];
+  const p = polyOf(root, S.inv);
+  if (!p) { S.poly = { text: `${I.label}: could not compute`, check: null }; update(); return; }
+  let check;
+  if (root.D.crossings.length <= 12) {
+    const d = directPoly(root.D, S.inv, new Map());
+    check = d && pstr(d, I.vars) === pstr(p, I.vars) ? 'matches a direct computation' : 'does NOT match a direct computation';
+  } else check = 'direct check skipped (more than 12 crossings)';
+  S.poly = { text: `${I.label}: ${pstr(p, I.vars)}`, check };
+  log(`${I.label} from the tree: ${pstr(p, I.vars)} (${check}).`);
+  update();
+}
+
+// Tree actions. The stage shows the focused node, and crossing clicks expand it.
+function focusNode(node) {
+  S.poly = null;
+  S.focus = node;
+  S.D = cloneD(node.D);
+  S.sel = -1;
+  recompute();
+}
+
+const AUTO_MAX_MS = 60000;
+
+// A zero-crossing diagram of c separate unknots, used as the leaf for a descending (unlink) branch.
+function unlinkD(c) {
+  const comps = [];
+  for (let i = 0; i < c; i++) {
+    const cx = (i + 0.5) / c, r = 0.3 / c, pts = [];
+    for (let k = 0; k <= 24; k++) { const t = k / 24 * 2 * Math.PI; pts.push({ x: cx + r * Math.cos(t), y: 0.5 + r * Math.sin(t) }); }
+    comps.push({ pts, closed: true });
+  }
+  return buildD(comps);
+}
+
+// Expands the whole tree breadth-first, following the same steps as the direct computation.
+// Each branch: simplify (R1/R2), which may reach the unknot or unlink; if it still has crossings,
+// check whether it is descending (an unlink of its components); otherwise expand it at the first
+// crossing met as an undercrossing. A branch stops only at the unknot or unlink.
+function autoExpandTree() {
+  S.poly = null;
+  if (!S.D || S.D.open) { S.relation = 'Auto-expand needs a closed diagram.'; log(S.relation); update(); return; }
+  if (!S.tree) S.tree = mkNode(cloneD(S.D));
+  if (!S.focus) S.focus = S.tree;
+  const t0 = Date.now();
+  const queue = [S.tree];
+  let expansions = 0, simplified = 0, descending = 0, finished = 0, limited = false;
+  while (queue.length) {
+    if (Date.now() - t0 > AUTO_MAX_MS) { limited = true; break; }
+    let n = queue.shift();
+    while (n.simp && !n.expansion) n = n.simp;
+    if (n.expansion) { queue.push(n.expansion.sw, n.expansion.sm); continue; }
+    if (n.D.open) continue;
+    if (!n.D.crossings.length) { finished++; continue; }
+    // 1. Unknot check: simplify with R1/R2, recorded as its own row.
+    const r = simplifyCopy(n.D);
+    let target = n;
+    if (r.moves.length) { target = setSimp(n, r.D, r.moves); simplified++; }
+    if (target.D.open) continue;
+    if (!target.D.crossings.length) { finished++; continue; }
+    // 2. Descending check: no crossing is met first as an undercrossing, so the diagram is an unlink.
+    const bad = firstUnderCrossing(target.D);
+    if (bad < 0) {
+      const c = passesOf(target.D).length + target.D.loops.length;
+      setSimp(target, unlinkD(c), []);
+      descending++; finished++;
+      continue;
+    }
+    // 3. Expand at that crossing.
+    expandNode(target, bad);
+    expansions++;
+    queue.push(target.expansion.sw, target.expansion.sm);
+  }
+  const left = openLeaves(S.tree);
+  S.relation = `Auto-expand: ${expansions} expansion${expansions === 1 ? '' : 's'}, ${simplified} simplified, ${descending} descending (unlink), ${finished} finished. ` +
+    (left
+      ? `${left} open branch${left === 1 ? '' : 'es'} left${limited ? ' (time limit reached; run it again to continue)' : ''}.`
+      : 'Every branch is the unknot or an unlink.');
+  log(S.relation);
+  update();
+}
+
+function treeCrossingClick(c) {
+  if (!S.D || S.D.open) { log('Skein steps need a closed diagram.'); update(); return; }
+  S.poly = null;
+  if (!S.focus) S.tree = mkNode(cloneD(S.D));
+  const node = S.focus || S.tree;
+  if (!S.focus) S.focus = node;
+  expandNode(node, c);
+  const I = INV[S.inv], X = node.D.crossings[c];
+  S.relation = `Crossing ${c + 1} (${X.sign > 0 ? '+' : '−'}): ${I.text(X.sign)}`;
+  log(`Expanded crossing ${c + 1}.`);
+  update();
+}
+
+/* ---------- rendering ---------- */
+
+function colors() {
+  const cs = getComputedStyle(document.documentElement);
+  const g = k => cs.getPropertyValue(k).trim();
+  return { bg: g('--bgcanvas'), ink: g('--ink'), muted: g('--muted'), accent: g('--accent'), warn: g('--warn') };
+}
+
+// Straight segments between the points, as drawn. Curves only appear after Smooth.
+function drawLines(c2, q, closed) {
+  if (q.length < 2) return;
+  c2.beginPath();
+  c2.moveTo(q[0].x, q[0].y);
+  for (let i = 1; i < q.length; i++) c2.lineTo(q[i].x, q[i].y);
+  if (closed) c2.closePath();
+  c2.stroke();
+}
+
+function renderD(c2, cw, ch, D, o) {
+  const k = colors();
+  let T = px;
+  if (o.fit) {
+    const all = [...D.arcs.flatMap(a => a.pts), ...D.loops.flatMap(l => l.pts)].map(px);
+    if (all.length) {
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      all.forEach(p => { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); });
+      const sc = Math.min((cw - 14) / Math.max(x1 - x0, 1), (ch - 14) / Math.max(y1 - y0, 1));
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      T = p => { const q = px(p); return { x: cw / 2 + (q.x - cx) * sc, y: ch / 2 + (q.y - cy) * sc }; };
+    }
+  }
+  c2.fillStyle = k.bg; c2.fillRect(0, 0, cw, ch);
+  c2.lineCap = 'round'; c2.lineJoin = 'round';
+  c2.strokeStyle = k.ink; c2.lineWidth = o.fit ? 1.6 : 2.4;
+  const line = (pts, closed) => drawLines(c2, pts.map(p => T(p)), closed);
+  D.arcs.forEach(a => line(a.pts, false));
+
+  const endIdx = arcEndIndex(D);
+  const endPt = (c, s) => {
+    const h = endIdx.get(c + ':' + s);
+    if (!h) return null;
+    const arc = D.arcs[h.i];
+    return h.e === 'a' ? arc.pts[0] : arc.pts[arc.pts.length - 1];
+  };
+  D.crossings.forEach((X, c) => {
+    const sIn = X.roles.findIndex(r => r.startsWith('in') && +r.slice(-1) === X.over);
+    const A = endPt(c, sIn), B = endPt(c, (sIn + 2) % 4);
+    if (A && B) {
+      const p = T(A), q = T(B);
+      c2.beginPath(); c2.moveTo(p.x, p.y); c2.lineTo(q.x, q.y); c2.stroke();
+    }
+  });
+
+  if (D.arcs.length) {
+    const a = D.arcs.find(x => x.pts.length >= 2);
+    if (a) {
+      const m = Math.min(Math.floor(a.pts.length / 2), a.pts.length - 2);
+      const A = T(a.pts[m]), B = T(a.pts[m + 1]);
+      const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+      const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, sz = o.fit ? 4 : 7;
+      c2.fillStyle = k.muted;
+      c2.beginPath();
+      c2.moveTo(mx + ux * sz, my + uy * sz);
+      c2.lineTo(mx - ux * sz * 0.6 - uy * sz * 0.7, my - uy * sz * 0.6 + ux * sz * 0.7);
+      c2.lineTo(mx - ux * sz * 0.6 + uy * sz * 0.7, my - uy * sz * 0.6 - ux * sz * 0.7);
+      c2.closePath(); c2.fill();
+    }
+  }
+
+  if (o.main) {
+    D.crossings.forEach((X, c) => {
+      const q = T(X);
+      if (o.cands && o.cands.has(c)) {
+        c2.strokeStyle = k.accent; c2.lineWidth = 2;
+        c2.beginPath(); c2.arc(q.x, q.y, 14, 0, TAU); c2.stroke();
+      }
+      if (o.sel === c) {
+        c2.strokeStyle = k.accent; c2.lineWidth = 3;
+        c2.beginPath(); c2.arc(q.x, q.y, 10, 0, TAU); c2.stroke();
+      }
+      c2.fillStyle = k.muted;
+      c2.font = '12px "IBM Plex Mono", monospace';
+      c2.fillText(String(c + 1), q.x + 12, q.y - 11);
+    });
+  }
+}
+
+// Separate unknots (crossing-free loops) are shown as circles in a strip, not as drawn curves.
+function drawLoopStrip(c2, cw, ch, D) {
+  const n = D.loops.length;
+  if (!n) return;
+  const k = colors();
+  const shown = Math.min(n, 16), R = 8, gap = 22, y = 22, x0 = 14;
+  c2.font = '12px "IBM Plex Mono", monospace';
+  c2.textBaseline = 'middle';
+  const label = `${n} separate unknot${n > 1 ? 's' : ''}`;
+  const tw = c2.measureText(label).width;
+  const cx0 = x0 + tw + 14;
+  const width = (cx0 - x0) + shown * gap + (n > shown ? 30 : 0) + 6;
+  c2.fillStyle = k.bg;
+  c2.fillRect(x0 - 6, y - 13, width, 26);
+  c2.fillStyle = k.muted;
+  c2.fillText(label, x0, y);
+  c2.strokeStyle = k.ink; c2.lineWidth = 1.6;
+  for (let i = 0; i < shown; i++) { c2.beginPath(); c2.arc(cx0 + i * gap + R, y, R, 0, TAU); c2.stroke(); }
+  if (n > shown) { c2.fillStyle = k.muted; c2.fillText(`+${n - shown}`, cx0 + shown * gap, y); }
+  c2.textBaseline = 'alphabetic';
+}
+
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const k = colors();
+  if (S.D) {
+    renderD(ctx, W, H, S.D, { main: true, sel: S.sel, cands: new Set(CANDS.flatMap(c => c.crossings)) });
+    drawLoopStrip(ctx, W, H, S.D);
+  }
+  else { ctx.fillStyle = k.bg; ctx.fillRect(0, 0, W, H); }
+
+  if (S.drawing && S.comps.length) {
+    const pts = S.comps[0].pts.map(px);
+    ctx.fillStyle = k.ink;
+    pts.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, TAU); ctx.fill(); });
+    ctx.strokeStyle = k.ink; ctx.lineWidth = 2.4;
+    drawLines(ctx, pts, false);
+    const last = pts[pts.length - 1];
+    if (last && S.mouse) {
+      ctx.setLineDash([5, 5]); ctx.strokeStyle = k.muted; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(S.mouse.x, S.mouse.y); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (pts.length >= 3) {
+      ctx.strokeStyle = k.accent; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, 8, 0, TAU); ctx.stroke();
+    }
+  }
+
+  if (!S.D && !S.drawing) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = k.muted;
+    ctx.font = '15px "IBM Plex Sans", sans-serif';
+    ctx.fillText('No diagram yet', W / 2, H / 2 - 4);
+    ctx.font = '13px "IBM Plex Sans", sans-serif';
+    ctx.fillText('Double-click here, pick an example, or press Draw string.', W / 2, H / 2 + 16);
+    ctx.textAlign = 'start';
+  }
+}
+
+function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
+
+function hintText() {
+  if (S.drawing) return 'Click or drag to add points. Double-click or Enter closes the knot. Esc cancels.';
+  if (!S.D) return 'Double-click the stage to start a string.';
+  return {
+    inspect: 'Click a crossing to flip which strand is over.',
+    simplify: 'Click a crossing to select it. Its moves appear on the right.',
+    homfly: 'Click a crossing to expand the focused tree node at that crossing.'
+  }[S.mode];
+}
+
+function diagDesc(D) {
+  if (D.open) return 'open string';
+  if (D.crossings.length) return `${D.crossings.length} crossing${D.crossings.length === 1 ? '' : 's'}`;
+  return classify(D) === 'unknot' ? 'unknot' : `unlink (${D.loops.length})`;
+}
+function renderTree() {
+  const box = $('tree');
+  box.innerHTML = '';
+  if (!S.tree) {
+    const p = document.createElement('p'); p.className = 'note'; p.style.margin = '0';
+    p.textContent = 'Switch to HOMFLY mode and click a crossing to start the tree.';
+    box.appendChild(p);
+    return;
+  }
+  // A node's row, then its simplified version and its L- / L0 branches underneath.
+  const build = (node, label) => {
+    const li = document.createElement('li');
+    const kids = childrenOf(node);
+    const line = document.createElement('div');
+    line.className = 'row';
+    const tog = document.createElement('button');
+    tog.className = 'tog';
+    tog.disabled = !kids.length;
+    tog.textContent = kids.length ? (node.collapsed ? '▸' : '▾') : '';
+    tog.title = node.collapsed ? 'Show the branches below this row' : 'Hide the branches below this row';
+    tog.onclick = () => { node.collapsed = !node.collapsed; update(); };
+    line.appendChild(tog);
+    const row = document.createElement('button');
+    row.className = 'node' + (S.focus === node ? ' focus' : '') + (label === 'simplified' ? ' simpRow' : '');
+    const dot = document.createElement('span');
+    dot.className = 'dot ' + colorOf(node);
+    row.appendChild(dot);
+    const t = document.createElement('span');
+    t.textContent = (label ? label + ' · ' : '') + diagDesc(node.D);
+    row.appendChild(t);
+    if (node.collapsed && kids.length) {
+      const hid = document.createElement('span');
+      hid.className = 'hidden-count';
+      hid.textContent = `(${countBelow(node)} hidden)`;
+      row.appendChild(hid);
+    }
+    row.onclick = () => { focusNode(node); update(); };
+    line.appendChild(row);
+    li.appendChild(line);
+    if (kids.length && !node.collapsed) {
+      const ul = document.createElement('ul');
+      ul.className = 'kids';
+      kids.forEach(k => ul.appendChild(build(k.node, k.label)));
+      li.appendChild(ul);
+    }
+    return li;
+  };
+  const ul = document.createElement('ul');
+  ul.className = 'treeRoot';
+  ul.appendChild(build(S.tree, null));
+  box.appendChild(ul);
+}
+
+// Branches directly under a node: its simplified version, then L- and L0.
+function childrenOf(node) {
+  const out = [];
+  if (node.simp) out.push({ node: node.simp, label: 'simplified' });
+  if (node.expansion) {
+    out.push({ node: node.expansion.sw, label: 'L₋' });
+    out.push({ node: node.expansion.sm, label: 'L₀' });
+  }
+  return out;
+}
+
+// Number of nodes below this one, however deep.
+function countBelow(node) {
+  return childrenOf(node).reduce((n, k) => n + 1 + countBelow(k.node), 0);
+}
+
+// Collapse each finished subtree at its top; red (still open) branches stay expanded.
+function hideFinished(node) {
+  const kids = childrenOf(node);
+  if (!kids.length) return;
+  if (colorOf(node) !== 'red') { node.collapsed = true; return; }
+  node.collapsed = false;
+  kids.forEach(k => hideFinished(k.node));
+}
+
+function expandAll(node) {
+  node.collapsed = false;
+  childrenOf(node).forEach(k => expandAll(k.node));
+}
+
+function renderPanel() {
+  const D = S.D;
+  $('st-cr').textContent = D ? String(D.crossings.length) : '0';
+  const seqs = D ? gaussOf(D) : null;
+  $('st-comp').textContent = !D ? '0' : D.open ? 'open string' : String((seqs ? seqs.length : 0) + D.loops.length);
+  $('st-wr').textContent = !D ? '—' : D.open ? 'n/a (open string)' : (() => { const w = writheOf(D); return (w > 0 ? '+' : '') + w; })();
+  let gtext = '—';
+  if (D) {
+    gtext = D.open ? 'n/a (open string)' : (seqs.length ? seqs.join(' | ') : '—');
+    if (D.loops.length) gtext += `  + ${D.loops.length} loop${D.loops.length > 1 ? 's' : ''} with no crossings`;
+  }
+  $('gauss').textContent = gtext;
+
+  const mv = $('moves');
+  mv.innerHTML = '';
+  const addBtn = (label, fn, disabled) => {
+    const b = document.createElement('button');
+    b.className = 'btn'; b.textContent = label; b.disabled = !!disabled; b.onclick = fn;
+    mv.appendChild(b);
+  };
+  const addNote = t => { const p = document.createElement('p'); p.className = 'note'; p.style.margin = '0'; p.textContent = t; mv.appendChild(p); };
+  if (S.sel < 0) {
+    addNote(CANDS.length ? `${CANDS.length} move${CANDS.length > 1 ? 's' : ''} available. Select a crossing to act on it.` : 'Select a crossing to see its moves.');
+  } else {
+    const c = S.sel;
+    addNote(`Crossing ${c + 1} selected.`);
+    addBtn('Flip over/under', () => flip(c));
+    const r1 = CANDS.find(cd => cd.type === 'R1' && cd.crossings[0] === c);
+    const r2 = CANDS.find(cd => cd.type === 'R2' && cd.crossings.includes(c));
+    addBtn(r1 ? `R1 · remove kink ${c + 1}` : 'R1 · not a kink here', () => applyCandidate(r1), !r1);
+    addBtn(r2 ? `R2 · remove bigon ${r2.crossings[0] + 1}–${r2.crossings[1] + 1}` : 'R2 · no bigon here', () => applyCandidate(r2), !r2);
+    addBtn('R3 · not built yet', null, true);
+  }
+  $('auto').disabled = !CANDS.length;
+  $('smooth').disabled = !S.D || S.drawing;
+  $('check').disabled = !(S.focus && !S.focus.expansion);
+
+  const I = INV[S.inv];
+  const root = S.tree;
+  let polyLine;
+  if (S.poly) polyLine = S.poly.text + (S.poly.check ? ` · ${S.poly.check}` : '');
+  else if (!root) polyLine = `${I.label}: no tree yet`;
+  else {
+    const open = openLeaves(root);
+    polyLine = open ? `${open} open branch${open === 1 ? '' : 'es'} left. Expand or check them before computing.` : `Ready to compute ${I.label}.`;
+  }
+  $('polyOut').textContent = polyLine;
+  $('compute').disabled = !(root && colorOf(root) !== 'red');
+  $('compute').textContent = `Compute ${I.label}`;
+  $('relation').textContent = S.relation;
+  renderTree();
+
+  $('treeSec').hidden = S.mode !== 'homfly' && !S.tree;
+
+  const lg = $('log');
+  lg.innerHTML = '';
+  S.log.slice(-80).forEach(t => { const li = document.createElement('li'); li.textContent = t; lg.appendChild(li); });
+  lg.scrollTop = lg.scrollHeight;
+
+  $('draw').textContent = S.drawing ? 'Finish string' : 'Draw string';
+  $('draw').setAttribute('aria-pressed', S.drawing ? 'true' : 'false');
+  $('hint').textContent = hintText();
+}
+
+/* ---------- input ---------- */
+
+function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+
+function hitCrossing(p) {
+  if (!S.D) return -1;
+  let best = -1, bd = 14;
+  S.D.crossings.forEach((X, c) => {
+    const q = px(X), d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d < bd) { bd = d; best = c; }
+  });
+  return best;
+}
+
+cv.addEventListener('pointerdown', e => {
+  if (!S.drawing) return;
+  cv.setPointerCapture(e.pointerId);
+  S.down = true;
+  addPoint(pos(e));
+});
+cv.addEventListener('pointermove', e => {
+  const p = pos(e);
+  S.mouse = p;
+  if (S.drawing && S.down) {
+    const pts = S.comps[0].pts, last = pts[pts.length - 1];
+    if (!last || dpx(last, { x: p.x / W, y: p.y / H }) > 10) addPoint(p);
+  }
+  cv.style.cursor = S.drawing ? 'crosshair' : (hitCrossing(p) >= 0 ? 'pointer' : 'default');
+  if (S.drawing) schedule();
+});
+cv.addEventListener('pointerup', () => { S.down = false; });
+cv.addEventListener('pointercancel', () => { S.down = false; });
+cv.addEventListener('pointerleave', () => { S.mouse = null; schedule(); });
+
+cv.addEventListener('click', e => {
+  if (S.drawing || e.detail > 1) return;
+  const hit = hitCrossing(pos(e));
+  if (hit < 0) return;
+  if (S.mode === 'homfly') treeCrossingClick(hit);
+  else if (S.mode === 'simplify') { S.sel = S.sel === hit ? -1 : hit; update(); }
+  else flip(hit);
+});
+
+cv.addEventListener('dblclick', e => {
+  if (S.drawing) { finishDraw(); return; }
+  if (hitCrossing(pos(e)) >= 0) return;
+  startDraw(pos(e));
+});
+
+window.addEventListener('keydown', e => {
+  if (S.drawing) {
+    if (e.key === 'Escape') cancelDraw();
+    else if (e.key === 'Enter') finishDraw();
+  } else if (e.key === 'Escape' && S.sel >= 0) {
+    S.sel = -1; update();
+  }
+});
+
+$('draw').onclick = () => (S.drawing ? finishDraw() : startDraw(null));
+$('undo').onclick = undo;
+$('clear').onclick = clearAll;
+$('auto').onclick = autoSimplify;
+$('smooth').onclick = smoothDiagram;
+$('check').onclick = checkUnknot;
+$('compute').onclick = computePoly;
+$('reset').onclick = () => { clearTree('reset by hand'); update(); };
+$('hidefin').onclick = () => { if (S.tree) { hideFinished(S.tree); update(); } };
+$('expandall').onclick = () => { if (S.tree) { expandAll(S.tree); update(); } };
+$('autotree').onclick = autoExpandTree;
+$('example').onchange = e => { if (e.target.value) loadExample(e.target.value); e.target.value = ''; };
+$('mode').onchange = e => { S.mode = e.target.value; S.sel = -1; update(); };
+$('inv').onchange = e => { S.inv = e.target.value; update(); };
+
+function resize() {
+  const r = cv.getBoundingClientRect();
+  W = r.width || 1; H = r.height || 1;
+  DPR = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  recompute();
+}
+
+window.addEventListener('resize', resize);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', schedule);
+resize();
+
+</script>
+</body>
+</html>

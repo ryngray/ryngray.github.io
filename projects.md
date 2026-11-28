@@ -25,6 +25,10 @@ Uncertainty Quantification Enabled Model for High Consequence HSI Data](https://
 
 [Wooly Graphs : A Mathematical Framework For Knitting](https://arxiv.org/abs/2407.00511)
 
+[Knot Workbench](knitting/knot-workbench.html): interactive tool for drawing knot diagrams, simplifying them with Reidemeister moves, and computing knot polynomials
+
+[Wooly Graphs project page](woolygraphs.html)
+
 # Dancing Projects
 
 [Tucson Swing Festival (2022, 2023, 2024)](https://tucsonswingfestival.com)

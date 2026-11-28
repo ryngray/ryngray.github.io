@@ -9,3 +9,5 @@ I have been doing some research into modeling knitting through graphs.  You can 
 [Wooly Graphs : A Mathematical Framework For Knitting](https://arxiv.org/abs/2407.00511)
 
 [A Graph Model and a Layout Algorithm for Knitting Patterns](https://arxiv.org/abs/2406.13800)
+
+You can also try the interactive [Knot Workbench](knot-workbench.html), or read more on the [Wooly Graphs](../woolygraphs.html) project page.

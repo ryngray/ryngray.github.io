@@ -17,7 +17,7 @@ At Sandia, I develop LLM-based and hybrid LLM/NLP methods for generating ontolog
 
 **Graph Visualization.** Scalable, readable layouts for large networks and trees: multi-level map-like visualizations with semantic zooming ([TVCG 2023](https://tiga1231.github.io/zmlt/demo/overview.html)), stable layouts for [evolving trees](dynamic-trees/index.html), and [graphs drawn on the sphere](Drawing_Graphs_on_the_Sphere__AVI_.pdf).
 
-**Computational Knitting.** Modeling knitted fabric as a graph to support pattern layout and analysis ([Wooly Graphs](https://arxiv.org/abs/2407.00511), [knitting pattern layout](https://arxiv.org/abs/2406.13800)).
+**Computational Knitting.** Modeling knitted fabric as a graph to support pattern layout and analysis ([Wooly Graphs](https://arxiv.org/abs/2407.00511), [knitting pattern layout](https://arxiv.org/abs/2406.13800)). Try the interactive [Knot Workbench](knitting/knot-workbench.html) to draw knot diagrams, simplify them, and compute knot polynomials. [More on this project →](woolygraphs.html)
 
 **Machine Learning.** Low-shot and semi-supervised learning with uncertainty quantification for hyperspectral imagery, and generative models for anomaly detection in mobility data.
 
